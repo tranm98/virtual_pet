@@ -1,110 +1,218 @@
-import pygame 
-import time
+import pygame
+
 print(pygame.version.ver)
 
 pygame.init()
-window = pygame.display.set_mode((300, 300))
+
+# -------------------------
+# GAME SETUP
+# -------------------------
+
+WINDOW_WIDTH = 300
+WINDOW_HEIGHT = 300
+FPS = 60
+
+window = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 clock = pygame.time.Clock()
 
-class Timer():
+
+# -------------------------
+# TIMER
+# -------------------------
+
+class Timer:
     def __init__(self, duration):
         self.duration = duration
         self.start_time = 0
         self.active = False
-        
+
     def activate(self):
-        self.active = True
-        self.start_time = pygame.time.get_ticks()
-        
+        if not self.active:
+            self.active = True
+            self.start_time = pygame.time.get_ticks()
+
     def deactivate(self):
         self.active = False
         self.start_time = 0
-        
+
     def update(self):
         if self.active:
             current_time = pygame.time.get_ticks()
+
             if current_time - self.start_time >= self.duration:
                 self.deactivate()
-        
 
 
-class Player():
+# -------------------------
+# PLAYER
+# -------------------------
+
+class Player:
     def __init__(self):
         self.rect = pygame.Rect(0, 0, 20, 20)
         self.rect.center = window.get_rect().center
+
         self.current_energy = 75
         self.maximum_energy = 100
+
         self.energy_bar_length = 100
-        self.energy_ratio = self.maximum_energy / self.energy_bar_length
-    
+
     def update(self):
         pass
-    
-    def get_time (self, amount):
-        if self.current_energy > 0:
-            self.current_energy -= amount
-        if self.current_energy <= 0:
+
+    def lose_energy(self, amount):
+        self.current_energy -= amount
+
+        if self.current_energy < 0:
             self.current_energy = 0
-    
-    def get_sleep(self, amount):
-        if self.current_energy < self.maximum_energy:
-            self.current_energy += amount
-        if self.current_energy >= self.maximum_energy:
+
+    def gain_energy(self, amount):
+        self.current_energy += amount
+
+        if self.current_energy > self.maximum_energy:
             self.current_energy = self.maximum_energy
 
-    
+
+# -------------------------
+# PLAYER
+# -------------------------
+
 player = Player()
 
-sleeping=False
-#contributes to keeping the character from being too fast
-vel = 2
+velocity = 2
 
-            
+
+# -------------------------
+# BED
+# -------------------------
+
 bed = pygame.image.load("bed.png")
-bed = pygame.transform.scale(bed,(80,50))
+bed = pygame.transform.scale(bed, (80, 50))
 
 bed_rect = bed.get_rect()
-bed_rect.topleft = (50,50)
+bed_rect.topleft = (50, 50)
 
-simple_timer = Timer(1000)
-simple_timer.activate()
+
+# -------------------------
+# SLEEP
+# -------------------------
+
+sleeping = False
+sleep_timer = Timer(1000)
+
+#--------------------------
+# ENERGY
+#--------------------------
+
+energy_timer = Timer(5000)
+energy_timer.activate()
+
+
+# -------------------------
+# GAME LOOP
+# -------------------------
 
 run = True
+
 while run:
+
+    # -------------------------
+    # EVENTS
+    # -------------------------
+
     for event in pygame.event.get():
+
         if event.type == pygame.QUIT:
             run = False
+
         if event.type == pygame.KEYDOWN:
-            print(pygame.key.name(event.key))
-            if event.key == pygame.K_SPACE and player.rect.colliderect(bed_rect):
-                sleeping = True
-                  
+
+            if event.key == pygame.K_SPACE:
+                if player.rect.colliderect(bed_rect):
+                    sleeping = True
+                    sleep_timer.activate()
+                else:
+                    print("I'm already fully rested!")
+        print(player.current_energy)
+
+
+    # -------------------------
+    # INPUT
+    # -------------------------
+
     keys = pygame.key.get_pressed()
-    #user movement
-    player.rect.x += (keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]) * vel
-    player.rect.y += (keys[pygame.K_DOWN] - keys[pygame.K_UP]) * vel
-    #user starts at center
-    player.rect.centerx = player.rect.centerx % window.get_width()
-    player.rect.centery = player.rect.centery % window.get_height()
-    
+
+    player.rect.x += (
+        keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
+    ) * velocity
+
+    player.rect.y += (
+        keys[pygame.K_DOWN] - keys[pygame.K_UP]
+    ) * velocity
+
+
+    # -------------------------
+    # SCREEN WRAPPING
+    # -------------------------
+
+    player.rect.centerx %= window.get_width()
+    player.rect.centery %= window.get_height()
+
+
+    # -------------------------
+    # TIMER UPDATE
+    # -------------------------
+
+    if sleeping:
+        sleep_timer.update()
+    else:
+        energy_timer.update()
+        
+    if not sleeping and not energy_timer.active:
+        print("Energy timer finished!")
+        energy_timer.activate()
+
+
+    # -------------------------
+    # SLEEPING
+    # -------------------------
+
+    if sleeping:
+        
+        if not player.rect.colliderect(bed_rect):
+            sleeping = False
+            print("Well will you look at that I got out of bed!")
+            
+        elif not sleep_timer.active:
+            
+            if player.current_energy < player.maximum_energy:
+                player.gain_energy(1)
+                print(f"Energy: {player.current_energy}")
+            
+                sleep_timer.activate()
+            
+            else:
+                sleeping = False
+                print("I've been restored!")
+
+
+    # -------------------------
+    # DRAW
+    # -------------------------
+
     window.fill(0)
-    #this is the bed
+
     window.blit(bed, bed_rect)
-    
-    
-    collide = player.rect.colliderect(bed_rect)
-    if collide and keys[pygame.K_SPACE]:
-            simple_timer.activate()
-            print("mimimimimi, i'm sleeping")
-    
-    
-    #the screen
-    pygame.draw.rect(window, (255, 0, 0), player.rect)
-    
+
+    pygame.draw.rect(
+        window,
+        (255, 0, 0),
+        player.rect
+    )
+
     pygame.display.flip()
-    #contributes to keeping the character from being too fast
-    clock.tick(60)
+
+    clock.tick(FPS)
+
 
 pygame.quit()
-exit()  
-            
