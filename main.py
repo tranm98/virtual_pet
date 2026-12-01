@@ -174,7 +174,7 @@ while run:
         player.lose_energy(1)
         print(f"Energy: {player.current_energy}")
         energy_timer.activate()
-    if player.current_energy == 0:
+    if player.current_energy == 0 and not unconscious:
         unconscious = True
         sleeping = False
         print("Oh no I passed out!")
