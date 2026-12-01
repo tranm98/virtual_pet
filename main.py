@@ -100,6 +100,8 @@ bed_rect.topleft = (50, 50)
 sleeping = False
 sleep_timer = Timer(1000)
 
+unconscious = False
+
 #--------------------------
 # ENERGY
 #--------------------------
@@ -129,12 +131,12 @@ while run:
 
             if event.key == pygame.K_SPACE:
                 if player.rect.colliderect(bed_rect):
-                    sleeping = True
-                    sleep_timer.activate()
-                else:
-                    print("I'm already fully rested!")
-        print(player.current_energy)
-
+                    
+                    if player.current_energy < player.maximum_energy:
+                        sleeping = True
+                        sleep_timer.activate()
+                    else:
+                        print("I'm already fully rested!")
 
     # -------------------------
     # INPUT
@@ -169,8 +171,13 @@ while run:
         energy_timer.update()
         
     if not sleeping and not energy_timer.active:
-        print("Energy timer finished!")
+        player.lose_energy(1)
+        print(f"Energy: {player.current_energy}")
         energy_timer.activate()
+    if player.current_energy == 0:
+        unconscious = True
+        sleeping = False
+        print("Oh no I passed out!")
 
 
     # -------------------------
